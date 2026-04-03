@@ -1,0 +1,1176 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>КалориЯ</title>
+<script src="https://telegram.org/js/telegram-web-app.js"></script>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=SF+Pro+Display:wght@300;400;500;600;700&display=swap');
+  @import url('https://fonts.googleapis.com/css2?family=Manrope:wght@300;400;500;600;700;800&display=swap');
+
+  :root {
+    --bg: #0a0a0f;
+    --bg2: #12121a;
+    --bg3: #1a1a26;
+    --card: #16161f;
+    --card2: #1e1e2e;
+    --border: rgba(255,255,255,0.06);
+    --text: #f0f0f8;
+    --text2: #8888aa;
+    --text3: #5555777;
+    --accent: #7c6fff;
+    --accent2: #a78bfa;
+    --green: #34d399;
+    --orange: #fb923c;
+    --blue: #60a5fa;
+    --red: #f87171;
+    --pink: #f472b6;
+    --radius: 18px;
+    --radius-sm: 12px;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  body {
+    font-family: 'Manrope', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+    padding-bottom: 90px;
+  }
+
+  /* SKELETON */
+  .skeleton {
+    background: linear-gradient(90deg, var(--card) 25%, var(--card2) 50%, var(--card) 75%);
+    background-size: 200% 100%;
+    animation: shimmer 1.5s infinite;
+    border-radius: 8px;
+  }
+  @keyframes shimmer { 0%{background-position:200% 0} 100%{background-position:-200% 0} }
+
+  /* NAV */
+  .nav {
+    position: fixed;
+    bottom: 0; left: 0; right: 0;
+    background: rgba(10,10,15,0.95);
+    backdrop-filter: blur(20px);
+    border-top: 1px solid var(--border);
+    display: flex;
+    padding: 8px 0 20px;
+    z-index: 100;
+  }
+  .nav-item {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    padding: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    border: none;
+    background: none;
+    color: var(--text2);
+    font-family: 'Manrope', sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+  }
+  .nav-item.active { color: var(--accent2); }
+  .nav-item svg { width: 22px; height: 22px; transition: transform 0.2s; }
+  .nav-item.active svg { transform: scale(1.1); }
+
+  /* PAGES */
+  .page { display: none; padding: 20px 16px; animation: fadeIn 0.3s ease; }
+  .page.active { display: block; }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(8px)} to{opacity:1;transform:translateY(0)} }
+
+  /* HEADER */
+  .header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 24px;
+  }
+  .header-title { font-size: 28px; font-weight: 800; letter-spacing: -0.5px; }
+  .header-sub { font-size: 13px; color: var(--text2); margin-top: 2px; }
+  .header-avatar {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+  }
+
+  /* CALORIE RING */
+  .ring-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 24px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+  .ring-wrap { position: relative; width: 120px; height: 120px; flex-shrink: 0; }
+  .ring-wrap svg { transform: rotate(-90deg); }
+  .ring-center {
+    position: absolute;
+    top: 50%; left: 50%;
+    transform: translate(-50%,-50%);
+    text-align: center;
+  }
+  .ring-kcal { font-size: 22px; font-weight: 800; letter-spacing: -1px; }
+  .ring-label { font-size: 10px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+  .ring-stats { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+  .macro-row { display: flex; align-items: center; gap: 10px; }
+  .macro-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .macro-info { flex: 1; }
+  .macro-name { font-size: 11px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.4px; }
+  .macro-val { font-size: 15px; font-weight: 700; }
+  .macro-pct { font-size: 11px; color: var(--text2); font-weight: 600; }
+  .macro-bar { height: 4px; border-radius: 4px; background: var(--bg3); overflow: hidden; margin-top: 3px; }
+  .macro-fill { height: 100%; border-radius: 4px; transition: width 1s cubic-bezier(0.4,0,0.2,1); }
+
+  /* STREAK */
+  .streak-card {
+    background: linear-gradient(135deg, rgba(124,111,255,0.15), rgba(167,139,250,0.08));
+    border: 1px solid rgba(124,111,255,0.3);
+    border-radius: var(--radius);
+    padding: 16px 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 16px;
+  }
+  .streak-left { display: flex; align-items: center; gap: 12px; }
+  .streak-icon { font-size: 28px; }
+  .streak-days { font-size: 24px; font-weight: 800; }
+  .streak-text { font-size: 12px; color: var(--text2); }
+
+  /* MEALS LIST */
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    color: var(--text2);
+    margin-bottom: 12px;
+  }
+  .meal-item {
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    transition: transform 0.15s, background 0.15s;
+    cursor: pointer;
+  }
+  .meal-item:active { transform: scale(0.98); background: var(--card2); }
+  .meal-name { font-size: 15px; font-weight: 600; }
+  .meal-time { font-size: 11px; color: var(--text2); margin-top: 2px; }
+  .meal-kcal { font-size: 16px; font-weight: 700; color: var(--accent2); }
+  .meal-macros { font-size: 10px; color: var(--text2); margin-top: 2px; text-align: right; }
+
+  /* BTN */
+  .btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    width: 100%;
+    padding: 15px;
+    border-radius: var(--radius-sm);
+    border: none;
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s;
+    letter-spacing: 0.3px;
+  }
+  .btn-primary { background: linear-gradient(135deg, var(--accent), var(--accent2)); color: white; }
+  .btn-primary:active { transform: scale(0.97); opacity: 0.9; }
+  .btn-ghost { background: var(--card); color: var(--text); border: 1px solid var(--border); }
+  .btn-ghost:active { background: var(--card2); }
+  .btn-danger { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+
+  /* STATS CHART */
+  .chart-card {
+    background: var(--card);
+    border-radius: var(--radius);
+    padding: 20px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+  .chart-title { font-size: 16px; font-weight: 700; margin-bottom: 4px; }
+  .chart-sub { font-size: 12px; color: var(--text2); margin-bottom: 20px; }
+  .chart-wrap { position: relative; height: 140px; }
+  .chart-bars { display: flex; align-items: flex-end; gap: 6px; height: 120px; }
+  .chart-bar-wrap { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .chart-bar {
+    width: 100%;
+    border-radius: 6px 6px 0 0;
+    background: linear-gradient(180deg, var(--accent2), var(--accent));
+    transition: height 0.8s cubic-bezier(0.4,0,0.2,1);
+    min-height: 4px;
+    position: relative;
+    cursor: pointer;
+  }
+  .chart-bar.today { background: linear-gradient(180deg, var(--green), #059669); }
+  .chart-bar-label { font-size: 10px; color: var(--text2); font-weight: 600; }
+  .chart-avg {
+    display: flex; align-items: center; justify-content: space-between;
+    margin-top: 16px;
+    padding: 12px 16px;
+    background: var(--bg3);
+    border-radius: var(--radius-sm);
+  }
+  .chart-avg-label { font-size: 12px; color: var(--text2); }
+  .chart-avg-val { font-size: 16px; font-weight: 800; color: var(--accent2); }
+
+  /* STAT CARDS */
+  .stats-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+  .stat-mini {
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    border: 1px solid var(--border);
+  }
+  .stat-mini-label { font-size: 11px; color: var(--text2); font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 6px; }
+  .stat-mini-val { font-size: 22px; font-weight: 800; }
+  .stat-mini-sub { font-size: 11px; color: var(--text2); margin-top: 2px; }
+
+  /* DIARY */
+  .diary-day {
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    margin-bottom: 10px;
+    border: 1px solid var(--border);
+    overflow: hidden;
+  }
+  .diary-day-header {
+    padding: 14px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    transition: background 0.15s;
+  }
+  .diary-day-header:active { background: var(--card2); }
+  .diary-day-title { font-size: 15px; font-weight: 700; }
+  .diary-day-sub { font-size: 12px; color: var(--text2); margin-top: 2px; }
+  .diary-day-kcal { font-size: 16px; font-weight: 700; color: var(--accent2); }
+  .diary-meals { padding: 0 16px 12px; display: none; }
+  .diary-meals.open { display: block; }
+  .diary-meal-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .diary-meal-row:last-child { border-bottom: none; }
+  .del-btn {
+    width: 28px; height: 28px;
+    border-radius: 50%;
+    background: rgba(248,113,113,0.1);
+    border: none;
+    color: var(--red);
+    font-size: 14px;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+  }
+  .del-btn:active { background: rgba(248,113,113,0.25); }
+
+  /* PROFILE */
+  .profile-card {
+    background: linear-gradient(135deg, var(--card), var(--card2));
+    border-radius: var(--radius);
+    padding: 24px;
+    border: 1px solid var(--border);
+    margin-bottom: 16px;
+    text-align: center;
+  }
+  .profile-avatar {
+    width: 72px; height: 72px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), var(--pink));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 30px;
+    margin: 0 auto 12px;
+  }
+  .profile-name { font-size: 20px; font-weight: 800; }
+  .profile-sub { font-size: 13px; color: var(--text2); margin-top: 4px; }
+  .badge {
+    display: inline-flex; align-items: center; gap: 4px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    font-size: 12px;
+    font-weight: 700;
+    margin-top: 10px;
+  }
+  .badge-free { background: rgba(136,136,170,0.2); color: var(--text2); }
+  .badge-premium { background: linear-gradient(135deg, rgba(251,191,36,0.3), rgba(245,158,11,0.2)); color: #fbbf24; border: 1px solid rgba(251,191,36,0.3); }
+  .info-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 14px 16px;
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+  .info-row-label { font-size: 14px; color: var(--text2); font-weight: 500; }
+  .info-row-val { font-size: 15px; font-weight: 700; }
+  .progress-bar { height: 8px; border-radius: 8px; background: var(--bg3); overflow: hidden; margin-top: 4px; }
+  .progress-fill { height: 100%; border-radius: 8px; background: linear-gradient(90deg, var(--accent), var(--accent2)); transition: width 1s; }
+
+  /* ADMIN */
+  .admin-section { margin-bottom: 20px; }
+  .admin-section-title {
+    font-size: 11px; font-weight: 800;
+    text-transform: uppercase; letter-spacing: 1px;
+    color: var(--accent2);
+    margin-bottom: 12px;
+    display: flex; align-items: center; gap: 6px;
+  }
+  .user-row {
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    padding: 14px 16px;
+    margin-bottom: 8px;
+    border: 1px solid var(--border);
+  }
+  .user-row-top { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .user-name { font-size: 14px; font-weight: 700; }
+  .user-id { font-size: 11px; color: var(--text2); margin-top: 2px; font-family: monospace; }
+  .user-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .action-btn {
+    padding: 6px 12px;
+    border-radius: 8px;
+    font-size: 11px;
+    font-weight: 700;
+    border: none;
+    cursor: pointer;
+    font-family: 'Manrope', sans-serif;
+    transition: opacity 0.15s;
+  }
+  .action-btn:active { opacity: 0.7; }
+  .action-btn.prem { background: rgba(251,191,36,0.2); color: #fbbf24; }
+  .action-btn.revoke { background: rgba(136,136,170,0.2); color: var(--text2); }
+  .action-btn.ban { background: rgba(248,113,113,0.15); color: var(--red); }
+  .action-btn.unban { background: rgba(52,211,153,0.15); color: var(--green); }
+  .search-input {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'Manrope', sans-serif;
+    font-size: 14px;
+    margin-bottom: 12px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .search-input:focus { border-color: var(--accent); }
+  .search-input::placeholder { color: var(--text2); }
+  .admin-stat {
+    background: var(--card);
+    border-radius: var(--radius-sm);
+    padding: 16px;
+    border: 1px solid var(--border);
+    margin-bottom: 8px;
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .admin-stat-label { font-size: 13px; color: var(--text2); }
+  .admin-stat-val { font-size: 20px; font-weight: 800; }
+  .log-item {
+    background: var(--card);
+    border-left: 3px solid var(--red);
+    border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+    padding: 10px 14px;
+    margin-bottom: 8px;
+    font-size: 12px;
+    color: var(--text2);
+  }
+  .log-item.success { border-color: var(--green); }
+  .log-time { font-size: 10px; color: var(--text3); margin-bottom: 2px; font-family: monospace; }
+
+  /* TOAST */
+  .toast {
+    position: fixed;
+    bottom: 100px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--card2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 10px 20px;
+    font-size: 13px;
+    font-weight: 600;
+    z-index: 200;
+    opacity: 0;
+    transition: all 0.3s;
+    white-space: nowrap;
+    backdrop-filter: blur(20px);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* EMPTY STATE */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--text2);
+  }
+  .empty-icon { font-size: 48px; margin-bottom: 12px; }
+  .empty-title { font-size: 16px; font-weight: 700; color: var(--text); margin-bottom: 6px; }
+  .empty-sub { font-size: 13px; line-height: 1.5; }
+
+  /* LIMIT BAR */
+  .limit-warning {
+    background: rgba(251,146,60,0.1);
+    border: 1px solid rgba(251,146,60,0.3);
+    border-radius: var(--radius-sm);
+    padding: 12px 16px;
+    margin-bottom: 16px;
+    font-size: 13px;
+    color: var(--orange);
+    font-weight: 600;
+  }
+
+  /* INPUT GROUP */
+  .input-group { margin-bottom: 12px; }
+  .input-label { font-size: 12px; color: var(--text2); font-weight: 600; margin-bottom: 6px; text-transform: uppercase; letter-spacing: 0.5px; }
+  .input-field {
+    width: 100%;
+    padding: 12px 16px;
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text);
+    font-family: 'Manrope', sans-serif;
+    font-size: 15px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+  .input-field:focus { border-color: var(--accent); }
+</style>
+</head>
+<body>
+
+<!-- TOAST -->
+<div class="toast" id="toast"></div>
+
+<!-- PAGE: HOME -->
+<div class="page active" id="page-home">
+  <div class="header">
+    <div>
+      <div class="header-title">Сегодня</div>
+      <div class="header-sub" id="today-date">—</div>
+    </div>
+    <div class="header-avatar">🍽️</div>
+  </div>
+
+  <div id="limit-warn" style="display:none" class="limit-warning">
+    ⚠️ Осталось анализов: <span id="req-left-warn">0</span>
+  </div>
+
+  <!-- RING CARD -->
+  <div class="ring-card" id="ring-card">
+    <div class="ring-wrap">
+      <svg viewBox="0 0 120 120" width="120" height="120">
+        <circle cx="60" cy="60" r="50" fill="none" stroke="var(--bg3)" stroke-width="10"/>
+        <circle id="ring-progress" cx="60" cy="60" r="50" fill="none"
+          stroke="url(#ringGrad)" stroke-width="10"
+          stroke-linecap="round"
+          stroke-dasharray="314" stroke-dashoffset="314"
+          style="transition: stroke-dashoffset 1.2s cubic-bezier(0.4,0,0.2,1)"/>
+        <defs>
+          <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" style="stop-color:#7c6fff"/>
+            <stop offset="100%" style="stop-color:#a78bfa"/>
+          </linearGradient>
+        </defs>
+      </svg>
+      <div class="ring-center">
+        <div class="ring-kcal" id="ring-kcal">0</div>
+        <div class="ring-label">ккал</div>
+      </div>
+    </div>
+    <div class="ring-stats">
+      <div class="macro-row">
+        <div class="macro-dot" style="background:var(--blue)"></div>
+        <div class="macro-info">
+          <div class="macro-name">Белки</div>
+          <div style="display:flex;align-items:baseline;gap:6px">
+            <div class="macro-val" id="prot-val">0г</div>
+            <div class="macro-pct" id="prot-pct">0%</div>
+          </div>
+          <div class="macro-bar"><div class="macro-fill" id="prot-bar" style="width:0%;background:var(--blue)"></div></div>
+        </div>
+      </div>
+      <div class="macro-row">
+        <div class="macro-dot" style="background:var(--orange)"></div>
+        <div class="macro-info">
+          <div class="macro-name">Углеводы</div>
+          <div style="display:flex;align-items:baseline;gap:6px">
+            <div class="macro-val" id="carb-val">0г</div>
+            <div class="macro-pct" id="carb-pct">0%</div>
+          </div>
+          <div class="macro-bar"><div class="macro-fill" id="carb-bar" style="width:0%;background:var(--orange)"></div></div>
+        </div>
+      </div>
+      <div class="macro-row">
+        <div class="macro-dot" style="background:var(--pink)"></div>
+        <div class="macro-info">
+          <div class="macro-name">Жиры</div>
+          <div style="display:flex;align-items:baseline;gap:6px">
+            <div class="macro-val" id="fat-val">0г</div>
+            <div class="macro-pct" id="fat-pct">0%</div>
+          </div>
+          <div class="macro-bar"><div class="macro-fill" id="fat-bar" style="width:0%;background:var(--pink)"></div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- STREAK -->
+  <div class="streak-card">
+    <div class="streak-left">
+      <div class="streak-icon">🔥</div>
+      <div>
+        <div class="streak-days"><span id="streak-days">0</span> дней</div>
+        <div class="streak-text">подряд отслеживаешь</div>
+      </div>
+    </div>
+    <div style="text-align:right">
+      <div style="font-size:11px;color:var(--text2)">Цель</div>
+      <div style="font-size:15px;font-weight:700" id="daily-goal">2000 ккал</div>
+    </div>
+  </div>
+
+  <!-- MEALS -->
+  <div class="section-title">Приёмы пищи</div>
+  <div id="meals-list">
+    <div class="skeleton" style="height:60px;margin-bottom:10px"></div>
+    <div class="skeleton" style="height:60px;margin-bottom:10px"></div>
+  </div>
+</div>
+
+<!-- PAGE: STATS -->
+<div class="page" id="page-stats">
+  <div class="header">
+    <div>
+      <div class="header-title">Статистика</div>
+      <div class="header-sub">Последние 7 дней</div>
+    </div>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-mini">
+      <div class="stat-mini-label">Среднее</div>
+      <div class="stat-mini-val" id="avg-kcal">—</div>
+      <div class="stat-mini-sub">ккал/день</div>
+    </div>
+    <div class="stat-mini">
+      <div class="stat-mini-label">Всего дней</div>
+      <div class="stat-mini-val" id="total-days">—</div>
+      <div class="stat-mini-sub">с записями</div>
+    </div>
+    <div class="stat-mini">
+      <div class="stat-mini-label">Макс</div>
+      <div class="stat-mini-val" id="max-kcal">—</div>
+      <div class="stat-mini-sub">ккал за день</div>
+    </div>
+    <div class="stat-mini">
+      <div class="stat-mini-label">Мин</div>
+      <div class="stat-mini-val" id="min-kcal">—</div>
+      <div class="stat-mini-sub">ккал за день</div>
+    </div>
+  </div>
+
+  <div class="chart-card">
+    <div class="chart-title">Калории по дням</div>
+    <div class="chart-sub" id="chart-range">—</div>
+    <div class="chart-wrap">
+      <div class="chart-bars" id="chart-bars">
+        <div class="skeleton" style="width:100%;height:80px;border-radius:6px"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- PAGE: DIARY -->
+<div class="page" id="page-diary">
+  <div class="header">
+    <div>
+      <div class="header-title">Дневник</div>
+      <div class="header-sub">История питания</div>
+    </div>
+  </div>
+  <div id="diary-list">
+    <div class="skeleton" style="height:60px;margin-bottom:10px"></div>
+    <div class="skeleton" style="height:60px;margin-bottom:10px"></div>
+    <div class="skeleton" style="height:60px"></div>
+  </div>
+</div>
+
+<!-- PAGE: PROFILE -->
+<div class="page" id="page-profile">
+  <div class="header">
+    <div>
+      <div class="header-title">Профиль</div>
+    </div>
+  </div>
+
+  <div class="profile-card">
+    <div class="profile-avatar">👤</div>
+    <div class="profile-name" id="prof-name">—</div>
+    <div class="profile-sub" id="prof-username">—</div>
+    <div class="badge" id="prof-badge">Free</div>
+  </div>
+
+  <div class="section-title" style="margin-bottom:12px">Лимиты</div>
+  <div class="info-row">
+    <div>
+      <div class="info-row-label">Анализов осталось</div>
+      <div class="progress-bar" style="width:160px;margin-top:6px">
+        <div class="progress-fill" id="req-progress" style="width:0%"></div>
+      </div>
+    </div>
+    <div class="info-row-val" id="prof-requests">—</div>
+  </div>
+  <div class="info-row">
+    <div class="info-row-label">Подписка</div>
+    <div class="info-row-val" id="prof-sub">—</div>
+  </div>
+  <div class="info-row">
+    <div class="info-row-label">Дневная цель</div>
+    <div class="info-row-val" id="prof-goal">— ккал</div>
+  </div>
+  <div class="info-row">
+    <div class="info-row-label">Серия дней</div>
+    <div class="info-row-val" id="prof-streak">— 🔥</div>
+  </div>
+
+  <div style="height:16px"></div>
+
+  <div class="section-title" style="margin-bottom:12px">Изменить цель</div>
+  <div class="input-group">
+    <div class="input-label">Дневная цель (ккал)</div>
+    <input class="input-field" type="number" id="goal-input" placeholder="2000">
+  </div>
+  <button class="btn btn-primary" onclick="saveGoal()">Сохранить</button>
+</div>
+
+<!-- PAGE: ADMIN -->
+<div class="page" id="page-admin">
+  <div class="header">
+    <div>
+      <div class="header-title">Админ</div>
+      <div class="header-sub">Панель управления</div>
+    </div>
+    <div style="font-size:24px">⚡</div>
+  </div>
+
+  <!-- STATS -->
+  <div class="admin-section">
+    <div class="admin-section-title">📊 Статистика</div>
+    <div class="admin-stat">
+      <div class="admin-stat-label">Всего пользователей</div>
+      <div class="admin-stat-val" id="adm-total">—</div>
+    </div>
+    <div class="admin-stat">
+      <div class="admin-stat-label">Активных сегодня</div>
+      <div class="admin-stat-val" id="adm-active">—</div>
+    </div>
+    <div class="admin-stat">
+      <div class="admin-stat-label">Анализов всего</div>
+      <div class="admin-stat-val" id="adm-analyses">—</div>
+    </div>
+    <div class="admin-stat">
+      <div class="admin-stat-label">Premium пользователей</div>
+      <div class="admin-stat-val" id="adm-premium">—</div>
+    </div>
+  </div>
+
+  <!-- USERS -->
+  <div class="admin-section">
+    <div class="admin-section-title">👥 Пользователи</div>
+    <input class="search-input" type="text" id="user-search" placeholder="🔍 Поиск по имени или ID..." oninput="filterUsers()">
+    <div id="admin-users-list">
+      <div class="skeleton" style="height:80px;margin-bottom:8px"></div>
+      <div class="skeleton" style="height:80px"></div>
+    </div>
+  </div>
+
+  <!-- LIMITS -->
+  <div class="admin-section">
+    <div class="admin-section-title">⚙️ Лимиты</div>
+    <div class="input-group">
+      <div class="input-label">Лимит для Free</div>
+      <input class="input-field" type="number" id="free-limit-input" placeholder="5">
+    </div>
+    <div class="input-group">
+      <div class="input-label">Лимит для Premium</div>
+      <input class="input-field" type="number" id="prem-limit-input" placeholder="∞">
+    </div>
+    <button class="btn btn-primary" onclick="saveLimits()">Применить лимиты</button>
+  </div>
+
+  <!-- LOGS -->
+  <div class="admin-section">
+    <div class="admin-section-title">📋 Логи AI</div>
+    <div id="admin-logs">
+      <div class="skeleton" style="height:50px;margin-bottom:8px"></div>
+      <div class="skeleton" style="height:50px"></div>
+    </div>
+  </div>
+</div>
+
+<!-- NAVIGATION -->
+<nav class="nav">
+  <button class="nav-item active" onclick="navigate('home',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/>
+    </svg>
+    Сегодня
+  </button>
+  <button class="nav-item" onclick="navigate('stats',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/>
+    </svg>
+    Статистика
+  </button>
+  <button class="nav-item" onclick="navigate('diary',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
+    </svg>
+    Дневник
+  </button>
+  <button class="nav-item" onclick="navigate('profile',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>
+    </svg>
+    Профиль
+  </button>
+  <button class="nav-item" id="admin-nav-btn" style="display:none" onclick="navigate('admin',this)">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+      <circle cx="12" cy="12" r="3"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14M4.93 4.93a10 10 0 0 0 0 14.14"/>
+    </svg>
+    Админ
+  </button>
+</nav>
+
+<script>
+const API = window.location.origin;
+let tgUser = null;
+let telegramId = null;
+let profile = null;
+let allUsers = [];
+let allMeals = [];
+
+// ── INIT ──────────────────────────────────────────────────────
+window.addEventListener('load', async () => {
+  // Today date
+  const now = new Date();
+  document.getElementById('today-date').textContent = now.toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'long'});
+
+  // Telegram WebApp init
+  if (window.Telegram?.WebApp) {
+    window.Telegram.WebApp.ready();
+    window.Telegram.WebApp.expand();
+    tgUser = window.Telegram.WebApp.initDataUnsafe?.user;
+  }
+
+  if (tgUser) {
+    telegramId = tgUser.id;
+  } else {
+    // Dev fallback
+    telegramId = parseInt(new URLSearchParams(location.search).get('tid') || '0');
+  }
+
+  if (!telegramId) {
+    showEmpty('meals-list', '🔐', 'Откройте через Telegram', 'Запустите бота и нажмите "Открыть приложение"');
+    return;
+  }
+
+  await loadAll();
+});
+
+async function loadAll() {
+  await Promise.all([loadProfile(), loadTodayMeals(), loadStats()]);
+}
+
+// ── API CALLS ─────────────────────────────────────────────────
+async function loadProfile() {
+  try {
+    const res = await fetch(`${API}/api/profile?telegram_id=${telegramId}`);
+    if (!res.ok) return;
+    profile = await res.json();
+    renderProfile();
+  } catch(e) { console.error(e); }
+}
+
+async function loadTodayMeals() {
+  try {
+    const res = await fetch(`${API}/api/meals?telegram_id=${telegramId}`);
+    if (!res.ok) return;
+    allMeals = await res.json();
+    renderHome();
+  } catch(e) {
+    showEmpty('meals-list', '🍽️', 'Нет записей', 'Отправьте фото еды боту, чтобы начать отслеживание');
+  }
+}
+
+async function loadStats() {
+  try {
+    const res = await fetch(`${API}/api/stats?telegram_id=${telegramId}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    renderStats(data);
+    renderDiary(data);
+  } catch(e) {}
+}
+
+async function loadAdminData() {
+  try {
+    const res = await fetch(`${API}/admin/users?admin_id=${telegramId}`);
+    if (!res.ok) return;
+    const data = await res.json();
+    allUsers = data.users || [];
+    renderAdminUsers(allUsers);
+
+    document.getElementById('adm-total').textContent = data.stats?.total || allUsers.length;
+    document.getElementById('adm-active').textContent = data.stats?.active_today || '—';
+    document.getElementById('adm-analyses').textContent = data.stats?.total_analyses || '—';
+    document.getElementById('adm-premium').textContent = data.stats?.premium || allUsers.filter(u=>u.subscription==='premium').length;
+
+    renderAdminLogs(data.logs || []);
+  } catch(e) {
+    document.getElementById('admin-users-list').innerHTML = `<div class="empty"><div class="empty-icon">🔒</div><div class="empty-title">Нет доступа</div></div>`;
+  }
+}
+
+// ── RENDER HOME ───────────────────────────────────────────────
+function renderHome() {
+  if (!allMeals.length) {
+    showEmpty('meals-list', '🍽️', 'Пока пусто', 'Отправьте фото еды боту, чтобы начать');
+    setRing(0, 0, 0, 0);
+    return;
+  }
+
+  let totalCal = 0, totalProt = 0, totalFat = 0, totalCarb = 0;
+  allMeals.forEach(m => {
+    totalCal += m.total_calories || 0;
+    totalProt += m.protein || 0;
+    totalFat += m.fat || 0;
+    totalCarb += m.carbs || 0;
+  });
+
+  setRing(totalCal, totalProt, totalFat, totalCarb);
+
+  const html = allMeals.map(m => `
+    <div class="meal-item">
+      <div>
+        <div class="meal-name">${m.dish_name || 'Блюдо'}</div>
+        <div class="meal-time">${formatTime(m.created_at)}</div>
+      </div>
+      <div>
+        <div class="meal-kcal">${Math.round(m.total_calories)} ккал</div>
+        <div class="meal-macros">Б ${Math.round(m.protein)}г · Ж ${Math.round(m.fat)}г · У ${Math.round(m.carbs)}г</div>
+      </div>
+    </div>
+  `).join('');
+  document.getElementById('meals-list').innerHTML = html;
+}
+
+function setRing(cal, prot, fat, carb) {
+  const goal = profile?.daily_goal || 2000;
+  const pct = Math.min(cal / goal, 1);
+  const offset = 314 * (1 - pct);
+  setTimeout(() => {
+    document.getElementById('ring-progress').style.strokeDashoffset = offset;
+  }, 100);
+
+  document.getElementById('ring-kcal').textContent = Math.round(cal);
+
+  const total = (prot * 4 + fat * 9 + carb * 4) || 1;
+  const protPct = Math.round(prot * 4 / total * 100);
+  const fatPct = Math.round(fat * 9 / total * 100);
+  const carbPct = Math.round(carb * 4 / total * 100);
+
+  document.getElementById('prot-val').textContent = Math.round(prot) + 'г';
+  document.getElementById('prot-pct').textContent = protPct + '%';
+  document.getElementById('fat-val').textContent = Math.round(fat) + 'г';
+  document.getElementById('fat-pct').textContent = fatPct + '%';
+  document.getElementById('carb-val').textContent = Math.round(carb) + 'г';
+  document.getElementById('carb-pct').textContent = carbPct + '%';
+
+  setTimeout(() => {
+    document.getElementById('prot-bar').style.width = protPct + '%';
+    document.getElementById('fat-bar').style.width = fatPct + '%';
+    document.getElementById('carb-bar').style.width = carbPct + '%';
+  }, 200);
+}
+
+// ── RENDER PROFILE ────────────────────────────────────────────
+function renderProfile() {
+  if (!profile) return;
+
+  document.getElementById('prof-name').textContent = profile.first_name || 'Пользователь';
+  document.getElementById('prof-username').textContent = profile.username ? '@' + profile.username : 'Telegram пользователь';
+  document.getElementById('prof-sub').textContent = profile.subscription === 'premium' ? '✨ Premium' : 'Free';
+  document.getElementById('prof-goal').textContent = (profile.daily_goal || 2000) + ' ккал';
+  document.getElementById('prof-streak').textContent = (profile.streak_days || 0) + ' 🔥';
+  document.getElementById('daily-goal').textContent = (profile.daily_goal || 2000) + ' ккал';
+  document.getElementById('streak-days').textContent = profile.streak_days || 0;
+  document.getElementById('goal-input').value = profile.daily_goal || 2000;
+
+  const badge = document.getElementById('prof-badge');
+  if (profile.subscription === 'premium') {
+    badge.className = 'badge badge-premium';
+    badge.textContent = '✨ Premium';
+  } else {
+    badge.className = 'badge badge-free';
+    badge.textContent = 'Free';
+  }
+
+  const reqLeft = profile.requests_left || 0;
+  document.getElementById('prof-requests').textContent = reqLeft;
+  const maxReq = 5;
+  document.getElementById('req-progress').style.width = Math.min(reqLeft / maxReq * 100, 100) + '%';
+
+  if (reqLeft <= 2 && profile.subscription !== 'premium') {
+    document.getElementById('req-left-warn').textContent = reqLeft;
+    document.getElementById('limit-warn').style.display = 'block';
+  }
+
+  if (profile.role === 'admin') {
+    document.getElementById('admin-nav-btn').style.display = 'flex';
+  }
+}
+
+// ── RENDER STATS ──────────────────────────────────────────────
+function renderStats(data) {
+  if (!data.length) {
+    document.getElementById('chart-bars').innerHTML = `<div style="width:100%;text-align:center;color:var(--text2);font-size:13px;padding:40px 0">Нет данных</div>`;
+    return;
+  }
+
+  const last7 = data.slice(0, 7).reverse();
+  const cals = last7.map(d => d.calories || 0);
+  const avg = Math.round(cals.reduce((a,b)=>a+b,0) / cals.length);
+  const maxC = Math.max(...cals) || 1;
+
+  document.getElementById('avg-kcal').textContent = avg;
+  document.getElementById('total-days').textContent = data.length;
+  document.getElementById('max-kcal').textContent = Math.round(Math.max(...data.map(d=>d.calories||0)));
+  document.getElementById('min-kcal').textContent = Math.round(Math.min(...data.map(d=>d.calories||0)));
+
+  const today = new Date().toISOString().slice(0,10);
+  const days = ['Вс','Пн','Вт','Ср','Чт','Пт','Сб'];
+
+  const barsHtml = last7.map((d, i) => {
+    const h = Math.round((d.calories / maxC) * 100);
+    const isToday = d.day === today;
+    const dayLabel = days[new Date(d.day).getDay()];
+    return `
+      <div class="chart-bar-wrap">
+        <div class="chart-bar ${isToday?'today':''}" style="height:${h}px" title="${Math.round(d.calories)} ккал"></div>
+        <div class="chart-bar-label">${dayLabel}</div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('chart-bars').innerHTML = barsHtml;
+  if (last7.length) {
+    document.getElementById('chart-range').textContent = `${last7[0].day} — ${last7[last7.length-1].day}`;
+  }
+}
+
+// ── RENDER DIARY ──────────────────────────────────────────────
+function renderDiary(data) {
+  if (!data.length) {
+    showEmpty('diary-list', '📔', 'Дневник пуст', 'Отправляйте фото еды боту и записи появятся здесь');
+    return;
+  }
+
+  const html = data.map((d, i) => {
+    const date = new Date(d.day);
+    const dayStr = date.toLocaleDateString('ru-RU', {weekday:'long', day:'numeric', month:'short'});
+    return `
+      <div class="diary-day">
+        <div class="diary-day-header" onclick="toggleDay(${i})">
+          <div>
+            <div class="diary-day-title">${dayStr}</div>
+            <div class="diary-day-sub">Б ${Math.round(d.protein||0)}г · Ж ${Math.round(d.fat||0)}г · У ${Math.round(d.carbs||0)}г</div>
+          </div>
+          <div>
+            <div class="diary-day-kcal">${Math.round(d.calories)} ккал</div>
+            <div style="text-align:right;font-size:12px;color:var(--text2);margin-top:2px" id="arrow-${i}">▼</div>
+          </div>
+        </div>
+        <div class="diary-meals" id="diary-meals-${i}">
+          <div style="color:var(--text2);font-size:13px;padding:8px 0">Нажмите для просмотра деталей</div>
+        </div>
+      </div>`;
+  }).join('');
+
+  document.getElementById('diary-list').innerHTML = html;
+}
+
+function toggleDay(i) {
+  const el = document.getElementById(`diary-meals-${i}`);
+  const arrow = document.getElementById(`arrow-${i}`);
+  el.classList.toggle('open');
+  arrow.textContent = el.classList.contains('open') ? '▲' : '▼';
+}
+
+// ── ADMIN ─────────────────────────────────────────────────────
+function renderAdminUsers(users) {
+  if (!users.length) {
+    document.getElementById('admin-users-list').innerHTML = `<div class="empty"><div class="empty-icon">👥</div><div class="empty-title">Нет пользователей</div></div>`;
+    return;
+  }
+  document.getElementById('admin-users-list').innerHTML = users.map(u => `
+    <div class="user-row" id="user-row-${u.telegram_id}">
+      <div class="user-row-top">
+        <div>
+          <div class="user-name">${u.first_name || 'Без имени'} ${u.username ? '<span style="color:var(--text2);font-weight:500">@'+u.username+'</span>' : ''}</div>
+          <div class="user-id">${u.telegram_id} · ${u.subscription} · ${u.requests_left} req</div>
+        </div>
+        <span class="badge ${u.subscription==='premium'?'badge-premium':'badge-free'}">${u.subscription==='premium'?'✨ PRO':'Free'}</span>
+      </div>
+      <div class="user-actions">
+        ${u.subscription!=='premium' ? `<button class="action-btn prem" onclick="setPremium(${u.telegram_id},true)">✨ Premium</button>` : `<button class="action-btn revoke" onclick="setPremium(${u.telegram_id},false)">Снять PRO</button>`}
+        <button class="action-btn revoke" onclick="promptSetRequests(${u.telegram_id})">Лимит</button>
+        ${u.banned ? `<button class="action-btn unban" onclick="banUser(${u.telegram_id},false)">Разбан</button>` : `<button class="action-btn ban" onclick="banUser(${u.telegram_id},true)">Бан</button>`}
+      </div>
+    </div>
+  `).join('');
+}
+
+function filterUsers() {
+  const q = document.getElementById('user-search').value.toLowerCase();
+  const filtered = allUsers.filter(u =>
+    (u.first_name||'').toLowerCase().includes(q) ||
+    (u.username||'').toLowerCase().includes(q) ||
+    String(u.telegram_id).includes(q)
+  );
+  renderAdminUsers(filtered);
+}
+
+async function setPremium(tid, premium) {
+  try {
+    await fetch(`${API}/admin/set-premium`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({admin_id: telegramId, telegram_id: tid, premium})
+    });
+    showToast(premium ? '✨ Premium выдан' : 'Premium снят');
+    await loadAdminData();
+  } catch(e) { showToast('Ошибка'); }
+}
+
+function promptSetRequests(tid) {
+  const n = prompt('Новый лимит запросов:');
+  if (n === null || isNaN(parseInt(n))) return;
+  setRequests(tid, parseInt(n));
+}
+
+async function setRequests(tid, n) {
+  try {
+    await fetch(`${API}/admin/set-requests`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({admin_id: telegramId, telegram_id: tid, requests: n})
+    });
+    showToast(`Лимит установлен: ${n}`);
+    await loadAdminData();
+  } catch(e) { showToast('Ошибка'); }
+}
+
+async function banUser(tid, ban) {
+  try {
+    await fetch(`${API}/admin/ban-user`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({admin_id: telegramId, telegram_id: tid, ban})
+    });
+    showToast(ban ? '🚫 Заблокирован' : '✅ Разблокирован');
+    await loadAdminData();
+  } catch(e) { showToast('Ошибка'); }
+}
+
+function saveLimits() {
+  const free = document.getElementById('free-limit-input').value;
+  const prem = document.getElementById('prem-limit-input').value;
+  showToast('Лимиты обновлены (требует поддержки API)');
+}
+
+function renderAdminLogs(logs) {
+  if (!logs.length) {
+    document.getElementById('admin-logs').innerHTML = `<div style="color:var(--text2);font-size:13px;padding:8px 0">Логов нет</div>`;
+    return;
+  }
+  document.getElementById('admin-logs').innerHTML = logs.slice(0, 20).map(l => `
+    <div class="log-item ${l.success ? 'success' : ''}">
+      <div class="log-time">${l.created_at || ''}</div>
+      <div>${l.success ? '✅' : '❌'} User ${l.user_id} ${l.error_msg ? '— ' + l.error_msg : ''}</div>
+    </div>
+  `).join('');
+}
+
+// ── PROFILE ACTIONS ───────────────────────────────────────────
+async function saveGoal() {
+  const val = parseInt(document.getElementById('goal-input').value);
+  if (!val || val < 500 || val > 10000) { showToast('Введите значение от 500 до 10000'); return; }
+  try {
+    await fetch(`${API}/api/profile/goal`, {
+      method: 'POST',
+      headers: {'Content-Type':'application/json'},
+      body: JSON.stringify({telegram_id: telegramId, goal: val})
+    });
+    showToast('✅ Цель обновлена');
+    await loadProfile();
+  } catch(e) { showToast('Ошибка сохранения'); }
+}
+
+// ── NAVIGATION ────────────────────────────────────────────────
+function navigate(page, btn) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(b => b.classList.remove('active'));
+  document.getElementById('page-' + page).classList.add('active');
+  btn.classList.add('active');
+
+  if (page === 'admin' && !allUsers.length) loadAdminData();
+  if (page === 'stats') loadStats();
+  if (page === 'diary') loadStats();
+}
+
+// ── UTILS ─────────────────────────────────────────────────────
+function formatTime(dt) {
+  if (!dt) return '';
+  const d = new Date(dt);
+  return d.toLocaleTimeString('ru-RU', {hour:'2-digit', minute:'2-digit'});
+}
+
+function showEmpty(containerId, icon, title, sub) {
+  document.getElementById(containerId).innerHTML = `
+    <div class="empty">
+      <div class="empty-icon">${icon}</div>
+      <div class="empty-title">${title}</div>
+      <div class="empty-sub">${sub}</div>
+    </div>`;
+}
+
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(() => t.classList.remove('show'), 2500);
+}
+</script>
+</body>
+</html>
